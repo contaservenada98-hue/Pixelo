@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pixelo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Pixelo: a loja de jogos PWA. Instale jogos direto na tela inicial.">
+<meta name="theme-color" content="#0B0714">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pixelo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0B0714;--card:#16102A;--line:#2A1F4D;--violet:#7B2FFF;--lilac:#B77BFF;--green:#39FF88;--pink:#FF4FA3;--text:#F2F0FF;--muted:#9A92BD}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(74px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}
+header img{width:34px;height:34px;border-radius:9px}
+header h1{font:400 15px/1 "Press Start 2P",ui-monospace,monospace;letter-spacing:.5px}
+main{padding:0 16px;max-width:720px;margin:0 auto}
+.tela{display:none}.tela.ativa{display:block}
+.banner{position:relative;margin:10px 0 18px;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.banner img{display:block;width:100%;height:190px;object-fit:cover;object-position:center 40%}
+.banner p{position:absolute;left:14px;bottom:12px;font-weight:700;font-size:17px;text-shadow:0 2px 12px #000}
+.busca{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;margin-bottom:12px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.chip{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.chip.on{background:var(--violet);border-color:var(--violet);color:#fff}
+h2{font-size:18px;margin:8px 0 12px}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(min-width:560px){.grade{grid-template-columns:repeat(3,1fr)}}
+.jogo{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.capa{height:104px;display:grid;place-items:center;font-size:44px}
+.info{padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px;flex:1}
+.info b{font-size:15px}.info small{color:var(--muted)}
+.info .nota{color:var(--pink);font-size:13px;margin-top:2px}
+.btn{margin-top:10px;padding:9px 0;border-radius:10px;background:var(--green);color:#04210F;font-weight:700}
+.btn.sec{background:transparent;border:1px solid var(--green);color:var(--green)}
+.btn.grande{padding:13px 20px;margin-top:14px}
+.vazio{text-align:center;padding:36px 12px;color:var(--muted)}
+.vazio b{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
+.perfil{display:flex;align-items:center;gap:14px;margin:14px 0 20px}
+.avatar{width:58px;height:58px;border-radius:50%;background:var(--violet);display:grid;place-items:center;font-size:24px;font-weight:700}
+.topo-pub{display:flex;justify-content:space-between;align-items:center}
+.topo-pub .btn{margin:0;padding:8px 14px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0E0920;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:12px 0 10px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}
+nav button span{font-size:20px;line-height:1}
+nav button.ativa{color:var(--green)}
+#aviso{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--lilac);color:#14072E;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}
+#aviso.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><img src="icon-192.png" alt=""><h1>PIXELO</h1></header>
+<main>
+  <section id="loja" class="tela ativa">
+    <div class="banner"><img src="banner.jpg" alt="Pixelo"><p>Jogos que você instala na tela inicial</p></div>
+    <input class="busca" id="busca" type="search" placeholder="Buscar jogos" aria-label="Buscar jogos">
+    <div class="chips" id="chips"></div>
+    <h2>Em destaque</h2>
+    <div class="grade" id="grade"></div>
+  </section>
+
+  <section id="biblioteca" class="tela">
+    <h2>Minha biblioteca</h2>
+    <div class="grade" id="gradeBib"></div>
+  </section>
+
+  <section id="perfil" class="tela">
+    <div class="perfil"><div class="avatar">?</div><div><b>Visitante</b><br><small style="color:var(--muted)">Entre para publicar jogos</small></div></div>
+    <div class="topo-pub"><h2>Jogos publicados</h2><button class="btn" id="pubTopo" hidden>Publicar novo game</button></div>
+    <div id="pubLista"></div>
+  </section>
+</main>
+
+<div id="aviso" role="status"></div>
+<nav>
+  <button class="ativa" data-tela="loja"><span>▦</span>Loja</button>
+  <button data-tela="biblioteca"><span>♥</span>Biblioteca</button>
+  <button data-tela="perfil"><span>◉</span>Perfil</button>
+</nav>
+
+<script>
+const JOGOS = [
+  {id:'snake',nome:'Snake Neon',cat:'Arcade',nota:'4,8',emoji:'🐍',cor:'#1b8a4e,#0b3d2a'},
+  {id:'pong',nome:'Pong Pixel',cat:'Arcade',nota:'4,6',emoji:'🏓',cor:'#7B2FFF,#2a0f66'},
+  {id:'flappy',nome:'Voa Roxo',cat:'Ação',nota:'4,4',emoji:'🐦',cor:'#FF4FA3,#5c1240'},
+  {id:'memoria',nome:'Memória Pixel',cat:'Puzzle',nota:'4,7',emoji:'🧩',cor:'#2f6bff,#0f2466'},
+  {id:'2048',nome:'Soma 2048',cat:'Puzzle',nota:'4,5',emoji:'🔢',cor:'#d9a300,#5a4300'},
+  {id:'corrida',nome:'Corrida Retrô',cat:'Ação',nota:'4,3',emoji:'🏎️',cor:'#e23b3b,#561515'}
+];
+const CATS = ['Todos','Arcade','Ação','Puzzle'];
+let cat = 'Todos';
+let lib = [];
+try { lib = JSON.parse(localStorage.getItem('pixelo-lib')||'[]'); } catch(e){}
+const $ = s => document.querySelector(s);
+
+function card(j, naBib){
+  const ins = lib.includes(j.id);
+  return `<article class="jogo"><div class="capa" style="background:linear-gradient(135deg,${j.cor})">${j.emoji}</div>
+  <div class="info"><b>${j.nome}</b><small>${j.cat}</small><span class="nota">★ ${j.nota}</span>
+  <button class="btn ${ins?'sec':''}" data-id="${j.id}">${naBib?'Remover':(ins?'Instalado':'Instalar')}</button></div></article>`;
+}
+function desenhaLoja(){
+  const q = $('#busca').value.trim().toLowerCase();
+  const lista = JOGOS.filter(j => (cat==='Todos'||j.cat===cat) && j.nome.toLowerCase().includes(q));
+  $('#grade').innerHTML = lista.length ? lista.map(j=>card(j,false)).join('') : '<div class="vazio" style="grid-column:1/-1"><b>Nenhum jogo encontrado</b>Tente outra busca ou categoria.</div>';
+  $('#chips').innerHTML = CATS.map(c=>`<button class="chip ${c===cat?'on':''}" data-cat="${c}">${c}</button>`).join('');
+}
+function desenhaBib(){
+  const l = JOGOS.filter(j=>lib.includes(j.id));
+  $('#gradeBib').innerHTML = l.length ? l.map(j=>card(j,true)).join('') : '<div class="vazio" style="grid-column:1/-1"><b>Sua biblioteca está vazia</b>Instale um jogo na loja para ele aparecer aqui.</div>';
+}
+function desenhaPerfil(){
+  // Sem jogos publicados ainda: mostra "Publicar primeiro jogo". Com 1 ou mais: botão "Publicar novo game" no topo.
+  const publicados = [];
+  $('#pubTopo').hidden = publicados.length === 0;
+  $('#pubLista').innerHTML = publicados.length ? '' :
+    '<div class="vazio"><b>Você ainda não publicou nenhum jogo</b>Só entram jogos que sejam PWA.<br><button class="btn grande" id="pubPrimeiro">Publicar primeiro jogo</button></div>';
+}
+function aviso(t){const a=$('#aviso');a.textContent=t;a.classList.add('on');clearTimeout(aviso.t);aviso.t=setTimeout(()=>a.classList.remove('on'),2200)}
+function salva(){try{localStorage.setItem('pixelo-lib',JSON.stringify(lib))}catch(e){}}
+
+document.addEventListener('click', e=>{
+  const t = e.target.closest('button'); if(!t) return;
+  if(t.dataset.tela){
+    document.querySelectorAll('.tela').forEach(s=>s.classList.toggle('ativa',s.id===t.dataset.tela));
+    document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('ativa',b===t));
+    if(t.dataset.tela==='biblioteca') desenhaBib();
+    window.scrollTo(0,0);
+  } else if(t.dataset.cat){ cat=t.dataset.cat; desenhaLoja(); }
+  else if(t.dataset.id){
+    const id=t.dataset.id, i=lib.indexOf(id);
+    if(i>=0){ lib.splice(i,1); aviso('Removido da biblioteca'); } else { lib.push(id); aviso('Instalado na biblioteca'); }
+    salva(); desenhaLoja(); desenhaBib();
+  } else if(t.id==='pubPrimeiro'||t.id==='pubTopo'){ aviso('A publicação chega quando ligarmos o login'); }
+});
+$('#busca').addEventListener('input', desenhaLoja);
+desenhaLoja(); desenhaBib(); desenhaPerfil();
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
+</script>
+</body>
+</html>
