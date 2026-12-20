@@ -75,77 +75,224 @@ nav button.ativa{color:var(--green)}
   </section>
 
   <section id="perfil" class="tela">
-    <div class="perfil"><div class="avatar">?</div><div><b>Visitante</b><br><small style="color:var(--muted)">Entre para publicar jogos</small></div></div>
+    <div class="perfil"><div class="avatar" id="pAvatar">?</div><div><b id="pNome">Visitante</b><br><small id="pSub" style="color:var(--muted)">Entre para publicar jogos</small><div class="acoes" id="pAcoes"></div></div></div>
     <div class="topo-pub"><h2>Jogos publicados</h2><button class="btn" id="pubTopo" hidden>Publicar novo game</button></div>
     <div id="pubLista"></div>
   </section>
 </main>
 
 <div id="aviso" role="status"></div>
+
+<div class="overlay" id="ovAuth" hidden><div class="sheet">
+  <h3 id="aTitulo">Entrar</h3>
+  <div id="aCad" hidden>
+    <label for="aNome">Nome de exibição</label><input class="campo" id="aNome" maxlength="40" autocomplete="name">
+    <label for="aUser">Nome de usuário</label><input class="campo" id="aUser" maxlength="21" autocapitalize="none" spellcheck="false" placeholder="ex.: pyetro_01">
+  </div>
+  <label for="aEmail">E-mail</label><input class="campo" id="aEmail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false">
+  <label for="aSenha">Senha</label><input class="campo" id="aSenha" type="password" autocomplete="current-password">
+  <p class="msg" id="aMsg"></p>
+  <button class="btn grande" id="aOk">Entrar</button>
+  <button class="btn sec" id="aTroca" style="width:100%">Não tenho conta · criar agora</button>
+  <button class="btn sec" id="aFecha" style="width:100%;border-color:var(--line);color:var(--muted)">Cancelar</button>
+</div></div>
+
+<div class="overlay" id="ovPub" hidden><div class="sheet">
+  <h3>Publicar jogo</h3>
+  <p style="color:var(--muted);font-size:13px">Só entram jogos que sejam PWA (com manifest e instalável).</p>
+  <label for="pNomeJogo">Nome do jogo</label><input class="campo" id="pNomeJogo" maxlength="40">
+  <label for="pCat">Categoria</label><select class="campo" id="pCat"></select>
+  <label for="pDesc">Descrição (opcional)</label><textarea class="campo" id="pDesc" maxlength="200"></textarea>
+  <label for="pUrl">Link do jogo (https)</label><input class="campo" id="pUrl" type="url" autocapitalize="none" spellcheck="false" placeholder="https://seu-usuario.github.io/seu-jogo/">
+  <label>Capa</label>
+  <div class="linha"><input class="campo" id="pEmoji" maxlength="4" value="🎮" aria-label="Emoji da capa" style="max-width:76px;text-align:center;font-size:20px"><button class="btn sec" id="pImgBtn" style="margin:0;flex:1">Escolher imagem</button></div>
+  <div class="cores" id="pCores"></div>
+  <input type="file" id="pImg" accept="image/*" hidden>
+  <p class="msg" id="pMsg"></p>
+  <button class="btn grande" id="pOk">Verificar e publicar</button>
+  <button class="btn sec" id="pFecha" style="width:100%;border-color:var(--line);color:var(--muted)">Cancelar</button>
+</div></div>
+
 <nav>
   <button class="ativa" data-tela="loja"><span>▦</span>Loja</button>
   <button data-tela="biblioteca"><span>♥</span>Biblioteca</button>
   <button data-tela="perfil"><span>◉</span>Perfil</button>
 </nav>
 
-<script>
-const JOGOS = [
-  {id:'snake',nome:'Snake Neon',cat:'Arcade',nota:'4,8',emoji:'🐍',cor:'#1b8a4e,#0b3d2a'},
-  {id:'pong',nome:'Pong Pixel',cat:'Arcade',nota:'4,6',emoji:'🏓',cor:'#7B2FFF,#2a0f66'},
-  {id:'flappy',nome:'Voa Roxo',cat:'Ação',nota:'4,4',emoji:'🐦',cor:'#FF4FA3,#5c1240'},
-  {id:'memoria',nome:'Memória Pixel',cat:'Puzzle',nota:'4,7',emoji:'🧩',cor:'#2f6bff,#0f2466'},
-  {id:'2048',nome:'Soma 2048',cat:'Puzzle',nota:'4,5',emoji:'🔢',cor:'#d9a300,#5a4300'},
-  {id:'corrida',nome:'Corrida Retrô',cat:'Ação',nota:'4,3',emoji:'🏎️',cor:'#e23b3b,#561515'}
-];
-const CATS = ['Todos','Arcade','Ação','Puzzle'];
-let cat = 'Todos';
-let lib = [];
-try { lib = JSON.parse(localStorage.getItem('pixelo-lib')||'[]'); } catch(e){}
-const $ = s => document.querySelector(s);
+<script type="module">
+const CFG={apiKey:"AIzaSyC6QZFBV3hvtFmbbyFXW3pcnBJD92YgtVo",authDomain:"conecta-148b5.firebaseapp.com",projectId:"conecta-148b5",storageBucket:"conecta-148b5.firebasestorage.app",messagingSenderId:"997875695734",appId:"1:997875695734:web:ae5e42b47d6ec5424e9f57"};
+const CATS=['Todos','Arcade','Ação','Puzzle','Aventura','Apps'];
+const CORES=['#1b8a4e,#0b3d2a','#7B2FFF,#2a0f66','#FF4FA3,#5c1240','#2f6bff,#0f2466','#d9a300,#5a4300','#e23b3b,#561515'];
+const ERR={'auth/email-already-in-use':'Esse e-mail já tem conta. Toque em "Entrar".','auth/invalid-email':'E-mail inválido.','auth/weak-password':'Senha muito fraca. Use pelo menos 6 caracteres.','auth/invalid-credential':'E-mail ou senha incorretos.','auth/wrong-password':'E-mail ou senha incorretos.','auth/user-not-found':'E-mail ou senha incorretos.','auth/too-many-requests':'Muitas tentativas. Espere um pouco.','auth/network-request-failed':'Sem conexão com a internet.','auth/operation-not-allowed':'Login por e-mail/senha não está ativado no Firebase.','permission-denied':'Sem permissão no servidor. Confira as regras do Firestore.','unavailable':'Sem conexão com o servidor.','app/username-taken':'Esse nome de usuário já está em uso.','app/id':'Não consegui gerar seu ID. Tente de novo.'};
+const $=s=>document.querySelector(s);
+let FB=null,games=[],loaded=false,me=null,cat='Todos',lib=[],signingUp=false,authMode='login',pubCor=0,pubImg='',offlineMsg='';
+try{lib=JSON.parse(localStorage.getItem('pixelo-lib')||'[]')}catch(e){}
+const salva=()=>{try{localStorage.setItem('pixelo-lib',JSON.stringify(lib))}catch(e){}};
+const erro=e=>ERR[(e&&e.code)||'']||(e&&e.message)||'Algo deu errado. Tente de novo.';
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function aviso(t){const a=$('#aviso');a.textContent=t;a.classList.add('on');clearTimeout(aviso.t);aviso.t=setTimeout(()=>a.classList.remove('on'),2600)}
+const fmtId=id=>String(id).replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');
+const newId=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return String(100000000+a[0]%900000000)};
+const okCor=c=>/^#[0-9a-fA-F]{6},#[0-9a-fA-F]{6}$/.test(c||'')?c:CORES[1];
+const okImg=c=>typeof c==='string'&&c.startsWith('data:image/')?c:'';
+const okUrl=u=>{try{const x=new URL(u);return x.protocol==='https:'?x.href:''}catch(e){return''}};
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Não consegui abrir essa imagem.'))};i.src=u})}
+async function imgParaDataUrl(file,max){const i=await loadImg(file),r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
 
-function card(j, naBib){
-  const ins = lib.includes(j.id);
-  return `<article class="jogo"><div class="capa" style="background:linear-gradient(135deg,${j.cor})">${j.emoji}</div>
-  <div class="info"><b>${j.nome}</b><small>${j.cat}</small><span class="nota">★ ${j.nota}</span>
-  <button class="btn ${ins?'sec':''}" data-id="${j.id}">${naBib?'Remover':(ins?'Instalado':'Instalar')}</button></div></article>`;
+/* ===== desenho da loja ===== */
+function capaEl(g,cls){const c=el('div',cls||'capa');c.style.background='linear-gradient(135deg,'+okCor(g.cor)+')';const im=okImg(g.cover);if(im){const i=document.createElement('img');i.src=im;i.alt='';c.appendChild(i)}else c.textContent=g.emoji||'🎮';return c}
+function cardEl(g,naBib){
+  const a=el('article','jogo');a.appendChild(capaEl(g));
+  const i=el('div','info');i.append(el('b',null,g.name),el('small',null,g.cat+' · por '+(g.ownerName||'alguém')));
+  if(g.desc)i.appendChild(el('div','desc',g.desc));
+  const b=el('div','btns'),jogar=el('button','btn','Jogar');jogar.dataset.abrir=g.id;
+  const salvo=lib.includes(g.id),sv=el('button','btn sec',naBib?'Remover':(salvo?'♥ Salvo':'♡ Salvar'));sv.dataset.lib=g.id;
+  b.append(jogar,sv);i.appendChild(b);a.appendChild(i);return a;
 }
-function desenhaLoja(){
-  const q = $('#busca').value.trim().toLowerCase();
-  const lista = JOGOS.filter(j => (cat==='Todos'||j.cat===cat) && j.nome.toLowerCase().includes(q));
-  $('#grade').innerHTML = lista.length ? lista.map(j=>card(j,false)).join('') : '<div class="vazio" style="grid-column:1/-1"><b>Nenhum jogo encontrado</b>Tente outra busca ou categoria.</div>';
-  $('#chips').innerHTML = CATS.map(c=>`<button class="chip ${c===cat?'on':''}" data-cat="${c}">${c}</button>`).join('');
+function vazio(titulo,texto,btn){const v=el('div','vazio');v.style.gridColumn='1/-1';v.appendChild(el('b',null,titulo));v.appendChild(document.createTextNode(texto));if(btn){const b=el('button','btn grande',btn.t);b.id=btn.id;v.append(document.createElement('br'),b)}return v}
+function renderLoja(){
+  const q=$('#busca').value.trim().toLowerCase(),g=$('#grade');g.replaceChildren();
+  $('#chips').replaceChildren(...CATS.map(c=>{const b=el('button','chip'+(c===cat?' on':''),c);b.dataset.cat=c;return b}));
+  if(!FB&&!loaded){g.appendChild(vazio('Sem conexão com o servidor',offlineMsg||'Conecte-se à internet e abra o Pixelo de novo.'));return}
+  if(!loaded){g.appendChild(vazio('Carregando jogos...',''));return}
+  const lista=games.filter(x=>(cat==='Todos'||x.cat===cat)&&(x.name+' '+(x.desc||'')+' '+(x.ownerName||'')).toLowerCase().includes(q));
+  if(!lista.length){g.appendChild(games.length?vazio('Nenhum jogo encontrado','Tente outra busca ou categoria.'):vazio('Ainda não tem jogos aqui','Seja a primeira pessoa a publicar um jogo PWA.',{id:'pubVazio',t:'Publicar jogo'}));return}
+  lista.forEach(x=>g.appendChild(cardEl(x,false)));
 }
-function desenhaBib(){
-  const l = JOGOS.filter(j=>lib.includes(j.id));
-  $('#gradeBib').innerHTML = l.length ? l.map(j=>card(j,true)).join('') : '<div class="vazio" style="grid-column:1/-1"><b>Sua biblioteca está vazia</b>Instale um jogo na loja para ele aparecer aqui.</div>';
+function renderBib(){
+  const g=$('#gradeBib');g.replaceChildren();const l=games.filter(x=>lib.includes(x.id));
+  if(!l.length)g.appendChild(vazio('Sua biblioteca está vazia','Toque em "Salvar" num jogo da loja para ele aparecer aqui.'));else l.forEach(x=>g.appendChild(cardEl(x,true)));
 }
-function desenhaPerfil(){
-  // Sem jogos publicados ainda: mostra "Publicar primeiro jogo". Com 1 ou mais: botão "Publicar novo game" no topo.
-  const publicados = [];
-  $('#pubTopo').hidden = publicados.length === 0;
-  $('#pubLista').innerHTML = publicados.length ? '' :
-    '<div class="vazio"><b>Você ainda não publicou nenhum jogo</b>Só entram jogos que sejam PWA.<br><button class="btn grande" id="pubPrimeiro">Publicar primeiro jogo</button></div>';
+function setAvatar(el0,p){const ini=((p&&p.name||'?').trim()[0]||'?').toUpperCase();if(p&&p.photo&&okImg(p.photo)){el0.style.backgroundImage='url("'+p.photo+'")';el0.textContent=''}else{el0.style.backgroundImage='';el0.textContent=ini}}
+function renderPerfil(){
+  const ac=$('#pAcoes');ac.replaceChildren();setAvatar($('#pAvatar'),me||{name:'?'});
+  const lista=$('#pubLista');lista.replaceChildren();
+  if(!me){
+    $('#pNome').textContent='Visitante';$('#pSub').textContent='Entre para publicar jogos';$('#pubTopo').hidden=true;
+    const e=el('button','btn','Entrar'),c=el('button','btn sec','Criar conta');e.id='bEntrar';c.id='bCriar';ac.append(e,c);
+    const v=el('div','vazio');v.append(el('b',null,'Você não entrou'),document.createTextNode('A mesma conta do Conecta funciona aqui.'));lista.appendChild(v);return;
+  }
+  $('#pNome').textContent=me.name;$('#pSub').textContent='@'+me.username+' · ID '+fmtId(me.numId);
+  const sair=el('button','btn sec','Sair');sair.id='bSair';ac.appendChild(sair);
+  const meus=games.filter(x=>x.owner===me.uid);$('#pubTopo').hidden=meus.length===0;
+  if(!meus.length){const v=el('div','vazio');v.append(el('b',null,'Você ainda não publicou nenhum jogo'),document.createTextNode('Só entram jogos que sejam PWA.'),document.createElement('br'));const b=el('button','btn grande','Publicar primeiro jogo');b.id='pubPrimeiro';v.appendChild(b);lista.appendChild(v);return}
+  meus.forEach(g=>{
+    const it=el('div','pub-item'),mini=capaEl(g,'mini'),d=el('div','d');d.append(el('b',null,g.name),document.createElement('br'),el('small',null,g.cat));
+    const ab=el('button','btn sec','Abrir');ab.dataset.abrir=g.id;const ap=el('button','btn sec','Apagar');ap.dataset.apagar=g.id;ap.style.borderColor='var(--pink)';ap.style.color='var(--pink)';
+    it.append(mini,d,ab,ap);lista.appendChild(it);
+  });
 }
-function aviso(t){const a=$('#aviso');a.textContent=t;a.classList.add('on');clearTimeout(aviso.t);aviso.t=setTimeout(()=>a.classList.remove('on'),2200)}
-function salva(){try{localStorage.setItem('pixelo-lib',JSON.stringify(lib))}catch(e){}}
+function renderTudo(){renderLoja();renderBib();renderPerfil()}
 
-document.addEventListener('click', e=>{
-  const t = e.target.closest('button'); if(!t) return;
-  if(t.dataset.tela){
-    document.querySelectorAll('.tela').forEach(s=>s.classList.toggle('ativa',s.id===t.dataset.tela));
-    document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('ativa',b===t));
-    if(t.dataset.tela==='biblioteca') desenhaBib();
-    window.scrollTo(0,0);
-  } else if(t.dataset.cat){ cat=t.dataset.cat; desenhaLoja(); }
-  else if(t.dataset.id){
-    const id=t.dataset.id, i=lib.indexOf(id);
-    if(i>=0){ lib.splice(i,1); aviso('Removido da biblioteca'); } else { lib.push(id); aviso('Instalado na biblioteca'); }
-    salva(); desenhaLoja(); desenhaBib();
-  } else if(t.id==='pubPrimeiro'||t.id==='pubTopo'){ aviso('A publicação chega quando ligarmos o login'); }
+/* ===== conta (a mesma do Conecta) ===== */
+function abreAuth(modo){authMode=modo;$('#aMsg').textContent='';$('#aCad').hidden=modo!=='cad';$('#aTitulo').textContent=modo==='cad'?'Criar conta':'Entrar';$('#aOk').textContent=modo==='cad'?'Criar conta':'Entrar';$('#aTroca').textContent=modo==='cad'?'Já tenho conta · entrar':'Não tenho conta · criar agora';$('#aSenha').autocomplete=modo==='cad'?'new-password':'current-password';$('#ovAuth').hidden=false}
+const aMsg=t=>{$('#aMsg').textContent=t||''};
+async function enviarAuth(){
+  if(!FB)return aMsg('Sem conexão com o servidor.');
+  const {Au,F,auth,db}=FB,btn=$('#aOk');aMsg('');btn.disabled=true;let cred=null;
+  try{
+    const email=$('#aEmail').value.trim().toLowerCase(),pass=$('#aSenha').value;
+    if(authMode==='login'){
+      if(!email||!pass)return aMsg('Preencha o e-mail e a senha.');
+      await Au.signInWithEmailAndPassword(auth,email,pass);return;
+    }
+    const name=$('#aNome').value.trim(),user=$('#aUser').value.trim().replace(/^@+/,'').toLowerCase();
+    if(!name)return aMsg('Digite seu nome de exibição.');
+    if(!/^[a-z0-9_.]{3,20}$/.test(user))return aMsg('Nome de usuário: de 3 a 20 caracteres, só letras, números, _ e .');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return aMsg('Digite um e-mail válido.');
+    if(pass.length<6)return aMsg('A senha precisa ter pelo menos 6 caracteres.');
+    signingUp=true;cred=await Au.createUserWithEmailAndPassword(auth,email,pass);const uid=cred.user.uid;let numId='',ok=false;
+    for(let t=0;t<5&&!ok;t++){
+      numId=newId();
+      try{await F.runTransaction(db,async tx=>{
+        const uR=F.doc(db,'usernames',user),iR=F.doc(db,'ids',numId),[u,i]=await Promise.all([tx.get(uR),tx.get(iR)]);
+        if(u.exists())throw {code:'app/username-taken'};if(i.exists())throw {code:'app/id-taken'};
+        tx.set(uR,{uid});tx.set(iR,{uid});tx.set(F.doc(db,'users',uid),{name,username:user,photo:'',numId,created:Date.now()});
+      });ok=true}catch(e){if(e.code!=='app/id-taken')throw e}
+    }
+    if(!ok)throw {code:'app/id'};
+    me={uid,email,name,username:user,photo:'',numId};cred=null;signingUp=false;$('#ovAuth').hidden=true;renderTudo();aviso('Conta criada! Bem-vindo(a), '+name+'.');
+  }catch(e){signingUp=false;if(cred){try{await cred.user.delete()}catch(_){}}aMsg(erro(e))}
+  finally{btn.disabled=false}
+}
+async function aoMudarLogin(user){
+  if(signingUp)return;
+  if(!user){me=null;renderTudo();return}
+  try{
+    const s=await FB.F.getDoc(FB.F.doc(FB.db,'users',user.uid));
+    if(!s.exists()){await FB.Au.signOut(FB.auth);aviso('Essa conta não terminou o cadastro. Crie de novo.');return}
+    me=Object.assign({uid:user.uid,email:user.email},s.data());$('#ovAuth').hidden=true;renderTudo();
+  }catch(e){aviso(erro(e))}
+}
+
+/* ===== publicar (só PWA) ===== */
+function abrePub(){
+  if(!me){aviso('Entre na sua conta para publicar.');abreAuth('login');return}
+  pubImg='';pubCor=0;['#pNomeJogo','#pDesc','#pUrl'].forEach(s=>$(s).value='');$('#pEmoji').value='🎮';$('#pCat').value='Arcade';$('#pMsg').textContent='';$('#pMsg').className='msg';$('#pImgBtn').textContent='Escolher imagem';desenhaCores();$('#ovPub').hidden=false;
+}
+function desenhaCores(){$('#pCores').replaceChildren(...CORES.map((c,i)=>{const b=el('button','cor'+(i===pubCor?' on':''));b.style.background='linear-gradient(135deg,'+c+')';b.dataset.cor=i;b.setAttribute('aria-label','Cor '+(i+1));return b}))}
+const pMsg=(t,ok)=>{const m=$('#pMsg');m.textContent=t||'';m.className='msg'+(ok?' ok':'')};
+async function verificaPWA(url){
+  const u=okUrl(url);if(!u)throw new Error('O link precisa ser válido e começar com https://');
+  let res;try{res=await fetch(u,{mode:'cors'})}catch(e){throw new Error('Não consegui abrir esse link para verificar. Ele precisa estar publicado e acessível (GitHub Pages funciona).')}
+  if(!res.ok)throw new Error('O link respondeu com erro ('+res.status+').');
+  const doc=new DOMParser().parseFromString(await res.text(),'text/html'),l=doc.querySelector('link[rel~="manifest"]');
+  if(!l)throw new Error('Esse site não tem manifest. Só entram jogos que sejam PWA.');
+  let m;try{const r2=await fetch(new URL(l.getAttribute('href'),res.url||u).href,{mode:'cors'});if(!r2.ok)throw 0;m=await r2.json()}catch(e){throw new Error('Não consegui ler o manifest desse jogo.')}
+  if(!(m.name||m.short_name)||!Array.isArray(m.icons)||!m.icons.length||!['standalone','fullscreen','minimal-ui'].includes(m.display))throw new Error('O manifest precisa ter nome, ícones e display "standalone".');
+  return u;
+}
+async function enviarPub(){
+  const btn=$('#pOk');btn.disabled=true;
+  try{
+    const name=$('#pNomeJogo').value.trim();if(!name)return pMsg('Digite o nome do jogo.');
+    if(!$('#pUrl').value.trim())return pMsg('Cole o link do jogo.');
+    pMsg('Verificando se é um PWA...',true);const url=await verificaPWA($('#pUrl').value.trim());
+    if(games.some(x=>x.url===url))return pMsg('Esse link já está publicado.');
+    const g={owner:me.uid,ownerName:me.name,ownerUser:me.username,name,cat:$('#pCat').value,desc:$('#pDesc').value.trim(),url,emoji:($('#pEmoji').value.trim()||'🎮'),cor:CORES[pubCor],cover:pubImg||'',created:Date.now()};
+    await FB.F.addDoc(FB.F.collection(FB.db,'games'),g);
+    $('#ovPub').hidden=true;aviso('Jogo publicado!');
+  }catch(e){pMsg(erro(e))}
+  finally{btn.disabled=false}
+}
+
+/* ===== cliques ===== */
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.tela){document.querySelectorAll('.tela').forEach(s=>s.classList.toggle('ativa',s.id===d.tela));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('ativa',b===t));if(d.tela==='biblioteca')renderBib();window.scrollTo(0,0)}
+  else if(d.cat){cat=d.cat;renderLoja()}
+  else if(d.abrir){const g=games.find(x=>x.id===d.abrir),u=g&&okUrl(g.url);if(u){window.open(u,'_blank','noopener');aviso('Para instalar, use o menu do navegador > Instalar app')}}
+  else if(d.lib){const i=lib.indexOf(d.lib);if(i>=0){lib.splice(i,1);aviso('Removido da biblioteca')}else{lib.push(d.lib);aviso('Salvo na biblioteca')}salva();renderLoja();renderBib()}
+  else if(d.apagar){const g=games.find(x=>x.id===d.apagar);if(g&&confirm('Apagar "'+g.name+'" do Pixelo?')){try{await FB.F.deleteDoc(FB.F.doc(FB.db,'games',g.id));aviso('Jogo apagado')}catch(er){aviso(erro(er))}}}
+  else if(d.cor!==undefined){pubCor=+d.cor;desenhaCores()}
+  else if(t.id==='bEntrar')abreAuth('login');else if(t.id==='bCriar')abreAuth('cad');
+  else if(t.id==='bSair'){try{await FB.Au.signOut(FB.auth)}catch(er){aviso(erro(er))}}
+  else if(t.id==='pubPrimeiro'||t.id==='pubTopo'||t.id==='pubVazio')abrePub();
+  else if(t.id==='aOk')enviarAuth();else if(t.id==='aTroca')abreAuth(authMode==='cad'?'login':'cad');else if(t.id==='aFecha')$('#ovAuth').hidden=true;
+  else if(t.id==='pOk')enviarPub();else if(t.id==='pFecha')$('#ovPub').hidden=true;else if(t.id==='pImgBtn')$('#pImg').click();
 });
-$('#busca').addEventListener('input', desenhaLoja);
-desenhaLoja(); desenhaBib(); desenhaPerfil();
-if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
+$('#busca').addEventListener('input',renderLoja);
+$('#aSenha').addEventListener('keydown',e=>{if(e.key==='Enter')enviarAuth()});
+$('#pImg').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{pubImg=await imgParaDataUrl(f,360);$('#pImgBtn').textContent='Imagem escolhida ✓'}catch(er){pMsg(er.message)}});
+$('#pCat').replaceChildren(...CATS.slice(1).map(c=>el('option',null,c)));
+
+/* ===== servidor ===== */
+async function carregaFirebase(){
+  const B='https://www.gstatic.com/firebasejs/10.14.1/';
+  const [A,Au,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+  const app=A.initializeApp(CFG);let db;
+  try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
+  return {Au,F,auth:Au.getAuth(app),db};
+}
+renderTudo();
+(window.__FB_TEST?Promise.resolve(window.__FB_TEST):carregaFirebase()).then(f=>{
+  FB=f;const {F,db,Au,auth}=f;
+  F.onSnapshot(F.query(F.collection(db,'games'),F.orderBy('created','desc'),F.limit(200)),snap=>{
+    games=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(g=>g&&typeof g.name==='string'&&okUrl(g.url));loaded=true;renderTudo();
+  },er=>{offlineMsg=erro(er);loaded=false;FB=FB;renderTudo()});
+  Au.onAuthStateChanged(auth,aoMudarLogin);
+}).catch(e=>{console.error(e);offlineMsg='Conecte-se à internet e abra o Pixelo de novo.';renderTudo()});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 </script>
 </body>
 </html>
